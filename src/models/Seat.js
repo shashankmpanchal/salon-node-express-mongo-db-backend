@@ -5,7 +5,6 @@ const seatSchema = new mongoose.Schema(
   {
     seatId: {
       type: Number,
-      required: true,
       unique: true,
       min: 1,
       index: true

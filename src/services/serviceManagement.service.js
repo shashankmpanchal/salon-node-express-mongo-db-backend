@@ -1,6 +1,25 @@
 import { Service } from '../models/Service.js';
 import { SERVICE_STATUS } from '../constants/serviceStatus.js';
 import { ApiError } from '../utils/ApiError.js';
+import { buildPaginationMeta, getPagination } from '../utils/pagination.js';
+
+const SERVICE_SORT_FIELDS = [
+  'serviceId',
+  'name',
+  'duration',
+  'pricing',
+  'status',
+  'createdAt',
+  'updatedAt',
+];
+
+const getNextServiceId = async () => {
+  const latestService = await Service.findOne()
+    .sort({ serviceId: -1 })
+    .select('serviceId')
+    .lean();
+  return (latestService?.serviceId ?? 0) + 1;
+};
 
 export const createService = async ({
   serviceId,
@@ -9,19 +28,57 @@ export const createService = async ({
   status = SERVICE_STATUS.ACTIVE,
   pricing
 }) => {
-  const existingService = await Service.findOne({ serviceId });
-  if (existingService) {
-    throw new ApiError(409, 'Service id already exists');
+  const resolvedServiceId = serviceId ?? (await getNextServiceId());
+
+  if (serviceId !== undefined) {
+    const existingService = await Service.findOne({
+      serviceId: resolvedServiceId,
+    });
+    if (existingService) {
+      throw new ApiError(409, 'Service id already exists');
+    }
   }
 
-  return Service.create({ serviceId, name, duration, status, pricing });
+  return Service.create({
+    serviceId: resolvedServiceId,
+    name,
+    duration,
+    status,
+    pricing,
+  });
 };
 
 export const getAllServices = async (query = {}) => {
+  const { page, limit, skip } = getPagination(query);
   const filter = {};
+
   if (query.status) filter.status = query.status;
 
-  return Service.find(filter).sort({ serviceId: 1 });
+  if (query.search) {
+    const searchRegex = { $regex: query.search, $options: 'i' };
+    const searchConditions = [{ name: searchRegex }];
+    const serviceId = Number(query.search);
+    if (!Number.isNaN(serviceId)) {
+      searchConditions.push({ serviceId });
+    }
+    filter.$or = searchConditions;
+  }
+
+  const sortField = SERVICE_SORT_FIELDS.includes(query.sortBy)
+    ? query.sortBy
+    : 'serviceId';
+  const sortDirection = query.orderBy === 'desc' ? -1 : 1;
+  const sort = { [sortField]: sortDirection };
+
+  const [services, total] = await Promise.all([
+    Service.find(filter).sort(sort).skip(skip).limit(limit),
+    Service.countDocuments(filter),
+  ]);
+
+  return {
+    services,
+    pagination: buildPaginationMeta(page, limit, total),
+  };
 };
 
 export const getServiceById = async (id) => {

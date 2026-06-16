@@ -1,6 +1,7 @@
 {
   "info": {
     "name": "Hair Salon Booking API",
+    "description": "API collection for hair salon seat and slot booking system. Set `accessToken` after login. Use `seatId` and `serviceId` variables for document id routes (MongoDB _id).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -15,6 +16,14 @@
     {
       "key": "bookingId",
       "value": ""
+    },
+    {
+      "key": "seatId",
+      "value": ""
+    },
+    {
+      "key": "serviceId",
+      "value": ""
     }
   ],
   "item": [
@@ -22,7 +31,9 @@
       "name": "Health",
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/health"
+        "header": [],
+        "url": "{{baseUrl}}/health",
+        "description": "Health check endpoint."
       }
     },
     {
@@ -40,9 +51,10 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"name\":\"John Doe\",\"email\":\"john@example.com\",\"phone\":\"+919999999999\",\"password\":\"Password@123\"}"
+              "raw": "{\n  \"name\": \"John Doe\",\n  \"email\": \"john@example.com\",\n  \"phone\": \"+919999999999\",\n  \"password\": \"Password@123\"\n}"
             },
-            "url": "{{baseUrl}}/auth/register"
+            "url": "{{baseUrl}}/auth/register",
+            "description": "Register a new customer account."
           }
         },
         {
@@ -57,9 +69,28 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"email\":\"john@example.com\",\"password\":\"Password@123\"}"
+              "raw": "{\n  \"email\": \"admin@hairsalon.com\",\n  \"password\": \"Admin@12345\"\n}"
             },
-            "url": "{{baseUrl}}/auth/login"
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Login and copy access token to the `accessToken` collection variable."
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/refresh-token",
+            "description": "Refresh access token using refresh token."
           }
         },
         {
@@ -76,7 +107,8 @@
                 }
               ]
             },
-            "url": "{{baseUrl}}/auth/profile"
+            "url": "{{baseUrl}}/auth/profile",
+            "description": "Get authenticated user profile."
           }
         },
         {
@@ -93,7 +125,44 @@
                 }
               ]
             },
-            "url": "{{baseUrl}}/auth/logout"
+            "url": "{{baseUrl}}/auth/logout",
+            "description": "Logout authenticated user."
+          }
+        },
+        {
+          "name": "Forgot Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"john@example.com\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/forgot-password",
+            "description": "Request password reset email."
+          }
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"\",\n  \"password\": \"NewPassword@123\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/reset-password",
+            "description": "Reset password using reset token."
           }
         }
       ]
@@ -115,7 +184,8 @@
                 }
               ]
             },
-            "url": "{{baseUrl}}/bookings/weekly-slots"
+            "url": "{{baseUrl}}/bookings/weekly-slots?startDate=2026-06-01",
+            "description": "Get dynamic weekly slots. Optional query: startDate (YYYY-MM-DD)."
           }
         },
         {
@@ -132,7 +202,8 @@
                 }
               ]
             },
-            "url": "{{baseUrl}}/bookings/slots?date=2026-06-01"
+            "url": "{{baseUrl}}/bookings/slots?date=2026-06-01",
+            "description": "Get available slots for a specific date."
           }
         },
         {
@@ -157,9 +228,10 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"bookingDate\":\"2026-06-01\",\"slotTime\":\"09:00 AM\"}"
+              "raw": "{\n  \"bookingDate\": \"2026-06-01\",\n  \"slotTime\": \"09:00 AM\"\n}"
             },
-            "url": "{{baseUrl}}/bookings/create"
+            "url": "{{baseUrl}}/bookings/create",
+            "description": "Create a new booking."
           }
         },
         {
@@ -184,9 +256,10 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"cancellationReason\":\"Change of plans\"}"
+              "raw": "{\n  \"cancellationReason\": \"Change of plans\"\n}"
             },
-            "url": "{{baseUrl}}/bookings/{{bookingId}}/cancel"
+            "url": "{{baseUrl}}/bookings/{{bookingId}}/cancel",
+            "description": "Cancel a booking by booking document id."
           }
         },
         {
@@ -203,13 +276,275 @@
                 }
               ]
             },
-            "url": "{{baseUrl}}/bookings/my-bookings"
+            "url": "{{baseUrl}}/bookings/my-bookings?page=1&limit=10",
+            "description": "Get customer booking history. Optional query: status, page, limit."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seats",
+      "description": "Admin seat management APIs. Requires admin bearer token.",
+      "item": [
+        {
+          "name": "List Seats",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/admin/seats?page=1&limit=10&sortBy=seatId&orderBy=asc",
+            "description": "Get paginated seats. Query params: status (active|deactive), search, page, limit, sortBy (seatId|seatName|status|createdAt|updatedAt), orderBy (asc|desc)."
+          }
+        },
+        {
+          "name": "Create Seat (Auto seatId)",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"seatName\": \"Emma\",\n  \"status\": \"active\"\n}"
+            },
+            "url": "{{baseUrl}}/admin/seats",
+            "description": "Create seat without seatId. seatId is auto-incremented."
+          }
+        },
+        {
+          "name": "Create Seat (Custom seatId)",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"seatId\": 1,\n  \"seatName\": \"James\",\n  \"status\": \"active\"\n}"
+            },
+            "url": "{{baseUrl}}/admin/seats",
+            "description": "Create seat with explicit seatId."
+          }
+        },
+        {
+          "name": "Get Seat By Id",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/admin/seats/{{seatId}}",
+            "description": "Get a single seat by MongoDB document id."
+          }
+        },
+        {
+          "name": "Update Seat",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"seatName\": \"Emma Updated\",\n  \"status\": \"active\"\n}"
+            },
+            "url": "{{baseUrl}}/admin/seats/{{seatId}}",
+            "description": "Update seat id, seat name, and/or status. At least one field is required."
+          }
+        },
+        {
+          "name": "Delete Seat",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/admin/seats/{{seatId}}",
+            "description": "Delete a seat by MongoDB document id."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Services",
+      "description": "Admin service management APIs. Requires admin bearer token.",
+      "item": [
+        {
+          "name": "List Services",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/admin/services?status=active",
+            "description": "Get all services. Optional query: status (active|deactive)."
+          }
+        },
+        {
+          "name": "Create Service",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceId\": 1,\n  \"name\": \"Haircut\",\n  \"duration\": 60,\n  \"pricing\": 500,\n  \"status\": \"active\"\n}"
+            },
+            "url": "{{baseUrl}}/admin/services",
+            "description": "Create a new salon service."
+          }
+        },
+        {
+          "name": "Get Service By Id",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/admin/services/{{serviceId}}",
+            "description": "Get a single service by MongoDB document id."
+          }
+        },
+        {
+          "name": "Update Service",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Haircut Premium\",\n  \"duration\": 75,\n  \"pricing\": 650,\n  \"status\": \"active\"\n}"
+            },
+            "url": "{{baseUrl}}/admin/services/{{serviceId}}",
+            "description": "Update service fields. At least one field is required."
+          }
+        },
+        {
+          "name": "Delete Service",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/admin/services/{{serviceId}}",
+            "description": "Delete a service by MongoDB document id."
           }
         }
       ]
     },
     {
       "name": "Admin",
+      "description": "Admin dashboard, bookings, and salon settings. Requires admin bearer token.",
       "item": [
         {
           "name": "Dashboard",
@@ -225,7 +560,8 @@
                 }
               ]
             },
-            "url": "{{baseUrl}}/admin/dashboard"
+            "url": "{{baseUrl}}/admin/dashboard",
+            "description": "Get admin dashboard statistics."
           }
         },
         {
@@ -242,7 +578,8 @@
                 }
               ]
             },
-            "url": "{{baseUrl}}/admin/bookings"
+            "url": "{{baseUrl}}/admin/bookings?page=1&limit=10&orderBy=desc",
+            "description": "View all bookings. Query params: status, date (YYYY-MM-DD), search, page, limit, orderBy (asc|desc)."
           }
         },
         {
@@ -267,13 +604,14 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"status\":\"confirmed\"}"
+              "raw": "{\n  \"status\": \"confirmed\"\n}"
             },
-            "url": "{{baseUrl}}/admin/booking-status/{{bookingId}}"
+            "url": "{{baseUrl}}/admin/booking-status/{{bookingId}}",
+            "description": "Update booking status by booking document id."
           }
         },
         {
-          "name": "Update Seats",
+          "name": "Update Total Seats Setting",
           "request": {
             "method": "PUT",
             "auth": {
@@ -294,9 +632,10 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"totalSeats\":5}"
+              "raw": "{\n  \"totalSeats\": 5\n}"
             },
-            "url": "{{baseUrl}}/admin/settings/seats"
+            "url": "{{baseUrl}}/admin/settings/seats",
+            "description": "Update salon total seats setting (not seat CRUD)."
           }
         },
         {
@@ -321,9 +660,10 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"openingTime\":\"09:00\",\"closingTime\":\"21:00\",\"slotDuration\":60}"
+              "raw": "{\n  \"openingTime\": \"09:00\",\n  \"closingTime\": \"21:00\",\n  \"slotDuration\": 60\n}"
             },
-            "url": "{{baseUrl}}/admin/settings/timing"
+            "url": "{{baseUrl}}/admin/settings/timing",
+            "description": "Update salon opening/closing time and slot duration."
           }
         },
         {
@@ -348,9 +688,10 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"blockedDate\":\"2026-06-02\",\"reason\":\"Maintenance\"}"
+              "raw": "{\n  \"blockedDate\": \"2026-06-02\",\n  \"reason\": \"Maintenance\"\n}"
             },
-            "url": "{{baseUrl}}/admin/block-date"
+            "url": "{{baseUrl}}/admin/block-date",
+            "description": "Block a date from bookings."
           }
         }
       ]

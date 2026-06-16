@@ -15,8 +15,8 @@ export const create = asyncHandler(async (req, res) => {
 });
 
 export const list = asyncHandler(async (req, res) => {
-  const services = await getAllServices(req.query);
-  return successResponse(res, 'Services fetched successfully', { services });
+  const result = await getAllServices(req.query);
+  return successResponse(res, 'Services fetched successfully', result);
 });
 
 export const getOne = asyncHandler(async (req, res) => {

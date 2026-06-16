@@ -5,7 +5,6 @@ const serviceSchema = new mongoose.Schema(
   {
     serviceId: {
       type: Number,
-      required: true,
       unique: true,
       min: 1,
       index: true
