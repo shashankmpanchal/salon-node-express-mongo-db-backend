@@ -3,9 +3,19 @@ import { body, param, query } from 'express-validator';
 import { SEAT_STATUS_VALUES } from '../constants/seatStatus.js';
 
 export const createSeatValidator = [
-  body('seatId').isInt({ min: 1 }).withMessage('Seat id must be a positive integer'),
-  body('seatName').trim().notEmpty().withMessage('Seat name is required').isLength({ min: 2, max: 80 }),
-  body('status').optional().isIn(SEAT_STATUS_VALUES).withMessage('Status must be active or deactive')
+  body('seatId')
+    .optional()
+    .isInt({ min: 1 })
+    .withMessage('Seat id must be a positive integer'),
+  body('seatName')
+    .trim()
+    .notEmpty()
+    .withMessage('Seat name is required')
+    .isLength({ min: 2, max: 80 }),
+  body('status')
+    .optional()
+    .isIn(SEAT_STATUS_VALUES)
+    .withMessage('Status must be active or deactive'),
 ];
 
 export const updateSeatValidator = [
@@ -26,5 +36,31 @@ export const seatIdParamValidator = [
 ];
 
 export const listSeatsValidator = [
-  query('status').optional().isIn(SEAT_STATUS_VALUES).withMessage('Status must be active or deactive')
+  query('status')
+    .optional()
+    .isIn(SEAT_STATUS_VALUES)
+    .withMessage('Status must be active or deactive'),
+  query('search')
+    .optional()
+    .trim()
+    .isLength({ max: 100 })
+    .withMessage('Search is too long'),
+  query('page')
+    .optional()
+    .isInt({ min: 1 })
+    .withMessage('Page must be a positive number'),
+  query('limit')
+    .optional()
+    .isInt({ min: 1, max: 100 })
+    .withMessage('Limit must be between 1 and 100'),
+  query('sortBy')
+    .optional()
+    .isIn(['seatId', 'seatName', 'status', 'createdAt', 'updatedAt'])
+    .withMessage(
+      'sortBy must be seatId, seatName, status, createdAt, or updatedAt',
+    ),
+  query('orderBy')
+    .optional()
+    .isIn(['asc', 'desc'])
+    .withMessage('orderBy must be asc or desc'),
 ];

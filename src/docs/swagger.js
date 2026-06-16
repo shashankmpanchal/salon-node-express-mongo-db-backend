@@ -3,6 +3,8 @@
  * tags:
  *   - name: Auth
  *   - name: Bookings
+ *   - name: Seats
+ *   - name: Services
  *   - name: Admin
  *   - name: Health
  *
@@ -39,23 +41,23 @@
  *           example: John Doe
  *         email:
  *           type: string
- *           example: john@example.com
+ *           example: admin@hairsalon.com
  *         phone:
  *           type: string
  *           example: "+919999999999"
  *         password:
  *           type: string
- *           example: Password@123
+ *           example: Admin@12345
  *     LoginInput:
  *       type: object
  *       required: [email, password]
  *       properties:
  *         email:
  *           type: string
- *           example: john@example.com
+ *           example: admin@hairsalon.com
  *         password:
  *           type: string
- *           example: Password@123
+ *           example: Admin@12345
  *     BookingInput:
  *       type: object
  *       required: [bookingDate, slotTime]
@@ -90,10 +92,11 @@
  *           format: date-time
  *     CreateSeatInput:
  *       type: object
- *       required: [seatId, seatName]
+ *       required: [seatName]
  *       properties:
  *         seatId:
  *           type: integer
+ *           description: Optional. Auto-incremented when omitted.
  *           example: 1
  *         seatName:
  *           type: string
@@ -146,10 +149,11 @@
  *           format: date-time
  *     CreateServiceInput:
  *       type: object
- *       required: [serviceId, name, duration, pricing]
+ *       required: [name, duration, pricing]
  *       properties:
  *         serviceId:
  *           type: integer
+ *           description: Optional. Auto-incremented when omitted.
  *           example: 1
  *         name:
  *           type: string
@@ -372,382 +376,6 @@
  *     responses:
  *       200:
  *         description: Dashboard fetched
- *
- * /admin/seats:
- *   get:
- *     tags: [Admin]
- *     summary: Get all seats
- *     description: Returns all salon seats. Optionally filter by status.
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: query
- *         name: status
- *         required: false
- *         schema:
- *           type: string
- *           enum: [active, deactive]
- *         description: Filter seats by status
- *     responses:
- *       200:
- *         description: Seats fetched successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 message:
- *                   type: string
- *                   example: Seats fetched successfully
- *                 data:
- *                   type: object
- *                   properties:
- *                     seats:
- *                       type: array
- *                       items:
- *                         $ref: '#/components/schemas/Seat'
- *       401:
- *         description: Unauthorized
- *       403:
- *         description: Forbidden
- *   post:
- *     tags: [Admin]
- *     summary: Create seat
- *     description: Create a new salon seat with seat id, seat name, and optional status.
- *     security:
- *       - bearerAuth: []
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             $ref: '#/components/schemas/CreateSeatInput'
- *     responses:
- *       201:
- *         description: Seat created successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 message:
- *                   type: string
- *                   example: Seat created successfully
- *                 data:
- *                   type: object
- *                   properties:
- *                     seat:
- *                       $ref: '#/components/schemas/Seat'
- *       409:
- *         description: Seat id already exists
- *       422:
- *         description: Validation failed
- *
- * /admin/seats/{id}:
- *   get:
- *     tags: [Admin]
- *     summary: Get seat by id
- *     description: Get a single seat by MongoDB document id.
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: string
- *         description: Seat MongoDB document id
- *     responses:
- *       200:
- *         description: Seat fetched successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 message:
- *                   type: string
- *                   example: Seat fetched successfully
- *                 data:
- *                   type: object
- *                   properties:
- *                     seat:
- *                       $ref: '#/components/schemas/Seat'
- *       404:
- *         description: Seat not found
- *   put:
- *     tags: [Admin]
- *     summary: Update seat
- *     description: Update seat id, seat name, and/or status. At least one field is required.
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: string
- *         description: Seat MongoDB document id
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             $ref: '#/components/schemas/UpdateSeatInput'
- *     responses:
- *       200:
- *         description: Seat updated successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 message:
- *                   type: string
- *                   example: Seat updated successfully
- *                 data:
- *                   type: object
- *                   properties:
- *                     seat:
- *                       $ref: '#/components/schemas/Seat'
- *       404:
- *         description: Seat not found
- *       409:
- *         description: Seat id already exists
- *       422:
- *         description: Validation failed
- *   delete:
- *     tags: [Admin]
- *     summary: Delete seat
- *     description: Delete a seat by MongoDB document id.
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: string
- *         description: Seat MongoDB document id
- *     responses:
- *       200:
- *         description: Seat deleted successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 message:
- *                   type: string
- *                   example: Seat deleted successfully
- *                 data:
- *                   type: object
- *                   properties:
- *                     seat:
- *                       $ref: '#/components/schemas/Seat'
- *       404:
- *         description: Seat not found
- *
- * /admin/services:
- *   get:
- *     tags: [Admin]
- *     summary: Get all services
- *     description: Returns all salon services. Optionally filter by status.
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: query
- *         name: status
- *         required: false
- *         schema:
- *           type: string
- *           enum: [active, deactive]
- *         description: Filter services by status
- *     responses:
- *       200:
- *         description: Services fetched successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 message:
- *                   type: string
- *                   example: Services fetched successfully
- *                 data:
- *                   type: object
- *                   properties:
- *                     services:
- *                       type: array
- *                       items:
- *                         $ref: '#/components/schemas/SalonService'
- *   post:
- *     tags: [Admin]
- *     summary: Create service
- *     description: Create a new salon service with service id, name, duration, pricing, and optional status.
- *     security:
- *       - bearerAuth: []
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             $ref: '#/components/schemas/CreateServiceInput'
- *     responses:
- *       201:
- *         description: Service created successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 message:
- *                   type: string
- *                   example: Service created successfully
- *                 data:
- *                   type: object
- *                   properties:
- *                     service:
- *                       $ref: '#/components/schemas/SalonService'
- *       409:
- *         description: Service id already exists
- *       422:
- *         description: Validation failed
- *
- * /admin/services/{id}:
- *   get:
- *     tags: [Admin]
- *     summary: Get service by id
- *     description: Get a single service by MongoDB document id.
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: string
- *         description: Service MongoDB document id
- *     responses:
- *       200:
- *         description: Service fetched successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 message:
- *                   type: string
- *                   example: Service fetched successfully
- *                 data:
- *                   type: object
- *                   properties:
- *                     service:
- *                       $ref: '#/components/schemas/SalonService'
- *       404:
- *         description: Service not found
- *   put:
- *     tags: [Admin]
- *     summary: Update service
- *     description: Update service id, name, duration, pricing, and/or status. At least one field is required.
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: string
- *         description: Service MongoDB document id
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             $ref: '#/components/schemas/UpdateServiceInput'
- *     responses:
- *       200:
- *         description: Service updated successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 message:
- *                   type: string
- *                   example: Service updated successfully
- *                 data:
- *                   type: object
- *                   properties:
- *                     service:
- *                       $ref: '#/components/schemas/SalonService'
- *       404:
- *         description: Service not found
- *       409:
- *         description: Service id already exists
- *       422:
- *         description: Validation failed
- *   delete:
- *     tags: [Admin]
- *     summary: Delete service
- *     description: Delete a service by MongoDB document id.
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: string
- *         description: Service MongoDB document id
- *     responses:
- *       200:
- *         description: Service deleted successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 message:
- *                   type: string
- *                   example: Service deleted successfully
- *                 data:
- *                   type: object
- *                   properties:
- *                     service:
- *                       $ref: '#/components/schemas/SalonService'
- *       404:
- *         description: Service not found
  *
  * /admin/booking-status/{id}:
  *   put:
