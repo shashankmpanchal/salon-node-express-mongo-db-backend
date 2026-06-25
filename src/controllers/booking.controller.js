@@ -24,7 +24,8 @@ export const create = asyncHandler(async (req, res) => {
     userId: req.user._id,
     bookingDate: req.body.bookingDate,
     slotTime: req.body.slotTime,
-    seatNumber: req.body.seatNumber
+    seatNumber: req.body.seatNumber,
+    serviceId: req.body.serviceId
   });
 
   return successResponse(res, 'Booking created successfully', { booking }, 201);

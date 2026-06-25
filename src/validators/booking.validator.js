@@ -34,7 +34,12 @@ export const createBookingValidator = [
     .notEmpty()
     .withMessage('Seat number is required')
     .isInt({ min: 1 })
-    .withMessage('Seat number must be a positive integer')
+    .withMessage('Seat number must be a positive integer'),
+  body('serviceId')
+    .notEmpty()
+    .withMessage('Service id is required')
+    .isInt({ min: 1 })
+    .withMessage('Service id must be a positive integer')
 ];
 
 export const cancelBookingValidator = [

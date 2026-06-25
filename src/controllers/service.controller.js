@@ -5,6 +5,7 @@ import {
   createService,
   deleteService,
   getAllServices,
+  getServicesList,
   getServiceById,
   updateService
 } from '../services/serviceManagement.service.js';
@@ -17,6 +18,11 @@ export const create = asyncHandler(async (req, res) => {
 export const list = asyncHandler(async (req, res) => {
   const result = await getAllServices(req.query);
   return successResponse(res, 'Services fetched successfully', result);
+});
+
+export const listAll = asyncHandler(async (req, res) => {
+  const services = await getServicesList();
+  return successResponse(res, 'Services fetched successfully', { services });
 });
 
 export const getOne = asyncHandler(async (req, res) => {

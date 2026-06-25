@@ -98,6 +98,49 @@
  *         description: Unauthorized
  *       403:
  *         description: Forbidden
+ *
+ * /admin/seats/all:
+ *   get:
+ *     tags: [Seats]
+ *     summary: Get all seats (simple list)
+ *     description: Returns all seats with id, name, and seatId. No pagination or filters.
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Seats fetched successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: Seats fetched successfully
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     seats:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           id:
+ *                             type: string
+ *                             example: 665f1a2b3c4d5e6f7a8b9c0d
+ *                           name:
+ *                             type: string
+ *                             example: Chair 1
+ *                           seatId:
+ *                             type: integer
+ *                             example: 1
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Forbidden
  *   post:
  *     tags: [Seats]
  *     summary: Create seat

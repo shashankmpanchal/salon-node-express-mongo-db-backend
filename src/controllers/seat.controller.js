@@ -5,6 +5,7 @@ import {
   createSeat,
   deleteSeat,
   getAllSeats,
+  getSeatsList,
   getSeatById,
   updateSeat
 } from '../services/seat.service.js';
@@ -17,6 +18,11 @@ export const create = asyncHandler(async (req, res) => {
 export const list = asyncHandler(async (req, res) => {
   const result = await getAllSeats(req.query);
   return successResponse(res, 'Seats fetched successfully', result);
+});
+
+export const listAll = asyncHandler(async (req, res) => {
+  const seats = await getSeatsList();
+  return successResponse(res, 'Seats fetched successfully', { seats });
 });
 
 export const getOne = asyncHandler(async (req, res) => {

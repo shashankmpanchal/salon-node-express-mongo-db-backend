@@ -98,6 +98,52 @@
  *         description: Unauthorized
  *       403:
  *         description: Forbidden
+ *
+ * /admin/services/all:
+ *   get:
+ *     tags: [Services]
+ *     summary: Get all active services (simple list)
+ *     description: Returns all active services with id, name, serviceId, and pricing. No pagination or filters.
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Services fetched successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: Services fetched successfully
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     services:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           id:
+ *                             type: string
+ *                             example: 665f1a2b3c4d5e6f7a8b9c0d
+ *                           name:
+ *                             type: string
+ *                             example: Haircut
+ *                           serviceId:
+ *                             type: integer
+ *                             example: 1
+ *                           pricing:
+ *                             type: number
+ *                             example: 500
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Forbidden
  *   post:
  *     tags: [Services]
  *     summary: Create service

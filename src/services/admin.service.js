@@ -1,11 +1,20 @@
 import { Booking } from '../models/Booking.js';
 import { BlockedDate } from '../models/BlockedDate.js';
+import { Seat } from '../models/Seat.js';
+import { Service } from '../models/Service.js';
 import { User } from '../models/User.js';
 import { BOOKING_STATUS, BOOKING_STATUS_VALUES } from '../constants/bookingStatus.js';
 import { PAYMENT_STATUS } from '../constants/paymentStatus.js';
 import { ApiError } from '../utils/ApiError.js';
 import { buildPaginationMeta, getPagination } from '../utils/pagination.js';
-import { isPastDate, isValidDateString, toDateOnly } from '../utils/date.js';
+import {
+  addDays,
+  formatDateOnly,
+  formatDateOnlyLocal,
+  isPastDate,
+  isValidDateString,
+  toDateOnly,
+} from '../utils/date.js';
 import { getSalonSettings } from './salonSettings.service.js';
 
 export const getAllBookings = async (query) => {
@@ -35,6 +44,8 @@ export const getAllBookings = async (query) => {
   const [bookings, total, totalBookings, totalCancelledBookings] = await Promise.all([
     Booking.find(filter)
       .populate('userId', 'name email phone')
+      .populate('service', 'serviceId name pricing duration')
+      .populate('seat', 'seatId seatName')
       .sort({ bookingDate: sortDirection, slotTime: sortDirection, createdAt: sortDirection })
       .skip(skip)
       .limit(limit),
@@ -57,10 +68,111 @@ const toStatusCountMap = (items) =>
     return acc;
   }, {});
 
+const PAID_COMPLETED_FILTER = {
+  status: BOOKING_STATUS.COMPLETED,
+  payment: PAYMENT_STATUS.PAID,
+};
+
+const buildRevenueAggregation = (additionalMatch = {}) => [
+  { $match: { ...PAID_COMPLETED_FILTER, ...additionalMatch } },
+  {
+    $lookup: {
+      from: 'services',
+      localField: 'service',
+      foreignField: '_id',
+      as: 'serviceDetails',
+    },
+  },
+  {
+    $group: {
+      _id: null,
+      total: {
+        $sum: { $ifNull: [{ $arrayElemAt: ['$serviceDetails.pricing', 0] }, 0] },
+      },
+    },
+  },
+];
+
+const getUpcomingPendingBookings = async (todayStart) => {
+  const bookings = await Booking.aggregate([
+    {
+      $match: {
+        bookingDate: { $gte: todayStart },
+        status: { $in: [BOOKING_STATUS.PENDING, BOOKING_STATUS.CONFIRMED] },
+      },
+    },
+    { $sort: { bookingDate: 1, slotTime: 1 } },
+    {
+      $lookup: {
+        from: 'seats',
+        localField: 'seatNumber',
+        foreignField: 'seatId',
+        as: 'seatDetails',
+      },
+    },
+    {
+      $lookup: {
+        from: 'services',
+        localField: 'serviceId',
+        foreignField: 'serviceId',
+        as: 'serviceDetails',
+      },
+    },
+    {
+      $lookup: {
+        from: 'users',
+        localField: 'userId',
+        foreignField: '_id',
+        as: 'userDetails',
+      },
+    },
+    {
+      $project: {
+        _id: 0,
+        bookingId: '$_id',
+        userId: 1,
+        bookingDate: 1,
+        seatNumber: 1,
+        serviceId: 1,
+        slotTime: 1,
+        status: 1,
+        seatName: { $arrayElemAt: ['$seatDetails.seatName', 0] },
+        serviceName: {
+          $ifNull: [
+            '$serviceName',
+            { $arrayElemAt: ['$serviceDetails.name', 0] },
+          ],
+        },
+        userName: { $arrayElemAt: ['$userDetails.name', 0] },
+        userPhone: { $arrayElemAt: ['$userDetails.phone', 0] },
+      },
+    },
+  ]);
+
+  return bookings.map((booking) => ({
+    bookingId: booking.bookingId,
+    userId: booking.userId,
+    userName: booking.userName ?? null,
+    userPhone: booking.userPhone ?? null,
+    bookingDate: formatDateOnly(booking.bookingDate),
+    seatNumber: booking.seatNumber,
+    seatName: booking.seatName ?? null,
+    serviceId: booking.serviceId ?? null,
+    slotTime: booking.slotTime,
+    serviceName: booking.serviceName ?? null,
+    status: booking.status,
+  }));
+};
+
 export const getDashboardStats = async () => {
-  const today = new Date();
-  today.setUTCHours(0, 0, 0, 0);
-  const todayFilter = { bookingDate: today };
+  const todayStart = toDateOnly(formatDateOnlyLocal());
+  const tomorrowStart = addDays(todayStart, 1);
+  const todayFilter = {
+    bookingDate: {
+      $gte: todayStart,
+      $lt: tomorrowStart,
+    },
+  };
 
   const [
     settings,
@@ -69,7 +181,11 @@ export const getDashboardStats = async () => {
     todayAllBookings,
     todayStatsByStatus,
     totalStatsByStatus,
-    upcomingBookings
+    todayRevenueResult,
+    totalRevenueResult,
+    upcomingBookings,
+    totalSeats,
+    totalServices,
   ] = await Promise.all([
     getSalonSettings(),
     User.countDocuments(),
@@ -77,20 +193,30 @@ export const getDashboardStats = async () => {
     Booking.countDocuments(todayFilter),
     Booking.aggregate([
       { $match: todayFilter },
-      { $group: { _id: '$status', count: { $sum: 1 } } }
+      { $group: { _id: '$status', count: { $sum: 1 } } },
     ]),
     Booking.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
-    Booking.find({ bookingDate: { $gte: today } })
-      .populate('userId', 'name email phone')
-      .sort({ bookingDate: 1, slotTime: 1 })
-      .limit(10)
+    Booking.aggregate(
+      buildRevenueAggregation({
+        $or: [
+          { bookingDate: { $gte: todayStart, $lt: tomorrowStart } },
+          { createdAt: { $gte: todayStart, $lt: tomorrowStart } },
+          { updatedAt: { $gte: todayStart, $lt: tomorrowStart } },
+        ],
+      })
+    ),
+    Booking.aggregate(buildRevenueAggregation()),
+    getUpcomingPendingBookings(todayStart),
+    Seat.countDocuments(),
+    Service.countDocuments(),
   ]);
 
   const todayStatusMap = toStatusCountMap(todayStatsByStatus);
   const totalStatusMap = toStatusCountMap(totalStatsByStatus);
-  const bookingPrice = settings.bookingPrice || 0;
   const todayCompletedBookings = todayStatusMap[BOOKING_STATUS.COMPLETED] || 0;
   const totalCompletedBookings = totalStatusMap[BOOKING_STATUS.COMPLETED] || 0;
+  const todayRevenue = todayRevenueResult[0]?.total || 0;
+  const totalRevenue = totalRevenueResult[0]?.total || 0;
 
   return {
     settings,
@@ -102,10 +228,12 @@ export const getDashboardStats = async () => {
     todayCompletedBookings,
     todayCancelledBookings: todayStatusMap[BOOKING_STATUS.CANCELLED] || 0,
     todayAllBookings,
-    todayRevenue: todayCompletedBookings * bookingPrice,
-    totalRevenue: totalCompletedBookings * bookingPrice,
+    todayRevenue,
+    totalRevenue,
     bookingsByStatus: totalStatusMap,
-    upcomingBookings
+    totalSeats,
+    totalServices,
+    upcomingBookings,
   };
 };
 
@@ -121,7 +249,7 @@ export const updateBookingStatus = async ({ bookingId, status }) => {
       payment: status === BOOKING_STATUS.COMPLETED ? PAYMENT_STATUS.PAID : PAYMENT_STATUS.UN_PAID
     },
     { returnDocument: 'after', runValidators: true }
-  ).populate('userId', 'name email phone');
+  ).populate('userId', 'name email phone').populate('service', 'serviceId name pricing duration');
 
   if (!booking) {
     throw new ApiError(404, 'Booking not found');

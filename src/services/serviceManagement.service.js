@@ -2,6 +2,7 @@ import { Service } from '../models/Service.js';
 import { SERVICE_STATUS } from '../constants/serviceStatus.js';
 import { ApiError } from '../utils/ApiError.js';
 import { buildPaginationMeta, getPagination } from '../utils/pagination.js';
+import { syncTotalServicesCount } from './salonSettings.service.js';
 
 const SERVICE_SORT_FIELDS = [
   'serviceId',
@@ -39,13 +40,15 @@ export const createService = async ({
     }
   }
 
-  return Service.create({
+  const service = await Service.create({
     serviceId: resolvedServiceId,
     name,
     duration,
     status,
     pricing,
   });
+  await syncTotalServicesCount();
+  return service;
 };
 
 export const getAllServices = async (query = {}) => {
@@ -81,6 +84,27 @@ export const getAllServices = async (query = {}) => {
   };
 };
 
+export const getServicesList = async () => {
+  const services = await Service.find({ status: SERVICE_STATUS.ACTIVE })
+    .sort({ serviceId: 1 })
+    .lean();
+
+  return services;
+};
+
+export const getActiveServiceByServiceId = async (serviceId) => {
+  const service = await Service.findOne({
+    serviceId: Number(serviceId),
+    status: SERVICE_STATUS.ACTIVE,
+  }).lean();
+
+  if (!service) {
+    throw new ApiError(400, 'Selected service is not available for booking');
+  }
+
+  return service;
+};
+
 export const getServiceById = async (id) => {
   const service = await Service.findById(id);
   if (!service) {
@@ -110,6 +134,7 @@ export const updateService = async (id, { serviceId, name, duration, status, pri
   if (pricing !== undefined) service.pricing = pricing;
 
   await service.save();
+  await syncTotalServicesCount();
   return service;
 };
 
@@ -119,5 +144,6 @@ export const deleteService = async (id) => {
     throw new ApiError(404, 'Service not found');
   }
 
+  await syncTotalServicesCount();
   return service;
 };

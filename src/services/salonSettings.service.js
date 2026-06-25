@@ -1,4 +1,6 @@
 import { SalonSettings } from '../models/SalonSettings.js';
+import { Seat } from '../models/Seat.js';
+import { Service } from '../models/Service.js';
 import { DEFAULT_SALON_SETTINGS } from '../constants/salon.js';
 import { ApiError } from '../utils/ApiError.js';
 import { parseTimeToMinutes } from '../utils/date.js';
@@ -19,6 +21,24 @@ export const updateTotalSeats = async (totalSeats) => {
     { totalSeats },
     { returnDocument: 'after', upsert: true, runValidators: true }
   );
+};
+
+export const updateTotalServices = async (totalServices) => {
+  return SalonSettings.findOneAndUpdate(
+    { singletonKey: 'salon-settings' },
+    { totalServices },
+    { returnDocument: 'after', upsert: true, runValidators: true },
+  );
+};
+
+export const syncTotalSeatsCount = async () => {
+  const totalSeats = await Seat.countDocuments();
+  return updateTotalSeats(totalSeats);
+};
+
+export const syncTotalServicesCount = async () => {
+  const totalServices = await Service.countDocuments();
+  return updateTotalServices(totalServices);
 };
 
 export const updateSalonTiming = async ({ openingTime, closingTime, slotDuration }) => {

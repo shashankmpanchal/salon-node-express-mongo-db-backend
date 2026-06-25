@@ -2,6 +2,7 @@ import { Seat } from '../models/Seat.js';
 import { SEAT_STATUS } from '../constants/seatStatus.js';
 import { ApiError } from '../utils/ApiError.js';
 import { buildPaginationMeta, getPagination } from '../utils/pagination.js';
+import { syncTotalSeatsCount } from './salonSettings.service.js';
 
 const SEAT_SORT_FIELDS = ['seatId', 'seatName', 'status', 'createdAt', 'updatedAt'];
 
@@ -20,7 +21,9 @@ export const createSeat = async ({ seatId, seatName, status = SEAT_STATUS.ACTIVE
     }
   }
 
-  return Seat.create({ seatId: resolvedSeatId, seatName, status });
+  const seat = await Seat.create({ seatId: resolvedSeatId, seatName, status });
+  await syncTotalSeatsCount();
+  return seat;
 };
 
 export const getAllSeats = async (query = {}) => {
@@ -54,6 +57,19 @@ export const getAllSeats = async (query = {}) => {
   };
 };
 
+export const getSeatsList = async () => {
+  const seats = await Seat.find({ status: SEAT_STATUS.ACTIVE })
+    .sort({ seatId: 1 })
+    .select('seatId seatName')
+    .lean();
+
+  return seats.map((seat) => ({
+    id: seat._id,
+    name: seat.seatName,
+    seatId: seat.seatId,
+  }));
+};
+
 export const getSeatById = async (id) => {
   const seat = await Seat.findById(id);
   if (!seat) {
@@ -81,6 +97,7 @@ export const updateSeat = async (id, { seatId, seatName, status }) => {
   if (status !== undefined) seat.status = status;
 
   await seat.save();
+  await syncTotalSeatsCount();
   return seat;
 };
 
@@ -90,5 +107,6 @@ export const deleteSeat = async (id) => {
     throw new ApiError(404, 'Seat not found');
   }
 
+  await syncTotalSeatsCount();
   return seat;
 };

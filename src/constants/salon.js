@@ -1,9 +1,9 @@
 export const DEFAULT_SALON_SETTINGS = Object.freeze({
-  totalSeats: 6,
+  totalSeats: 0,
+  totalServices: 0,
   openingTime: '09:00',
-  closingTime: '21:00',
-  slotDuration: 120,
-  bookingPrice: 500
+  closingTime: '22:00',
+  slotDuration: 60,
 });
 
 export const DATE_FORMAT_REGEX = /^\d{4}-\d{2}-\d{2}$/;

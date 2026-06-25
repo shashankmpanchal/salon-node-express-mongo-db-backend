@@ -26,6 +26,12 @@ const bookingSchema = new mongoose.Schema(
       required: true,
       min: 1
     },
+    service: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Service',
+      required: true,
+      index: true
+    },
     status: {
       type: String,
       enum: BOOKING_STATUS_VALUES,
@@ -58,5 +64,15 @@ bookingSchema.index(
 );
 bookingSchema.index({ bookingDate: 1, slotTime: 1, status: 1 });
 bookingSchema.index({ userId: 1, createdAt: -1 });
+
+bookingSchema.virtual('seat', {
+  ref: 'Seat',
+  localField: 'seatNumber',
+  foreignField: 'seatId',
+  justOne: true
+});
+
+bookingSchema.set('toJSON', { virtuals: true });
+bookingSchema.set('toObject', { virtuals: true });
 
 export const Booking = mongoose.model('Booking', bookingSchema);

@@ -228,7 +228,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"bookingDate\": \"2026-06-01\",\n  \"slotTime\": \"09:00 AM\"\n}"
+              "raw": "{\n  \"bookingDate\": \"2026-06-01\",\n  \"slotTime\": \"09:00 AM\",\n  \"seatNumber\": 1,\n  \"serviceId\": 1\n}"
             },
             "url": "{{baseUrl}}/bookings/create",
             "description": "Create a new booking."
@@ -302,6 +302,24 @@
             },
             "url": "{{baseUrl}}/admin/seats?page=1&limit=10&sortBy=seatId&orderBy=asc",
             "description": "Get paginated seats. Query params: status (active|deactive), search, page, limit, sortBy (seatId|seatName|status|createdAt|updatedAt), orderBy (asc|desc)."
+          }
+        },
+        {
+          "name": "List All Seats",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/admin/seats/all",
+            "description": "Get all seats as a simple list. Returns id, name, and seatId. No pagination or filters."
           }
         },
         {
@@ -446,6 +464,24 @@
             },
             "url": "{{baseUrl}}/admin/services?status=active",
             "description": "Get all services. Optional query: status (active|deactive)."
+          }
+        },
+        {
+          "name": "List All Services",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/admin/services/all",
+            "description": "Get all active services as a simple list. Returns id, name, serviceId, and pricing. No pagination or filters."
           }
         },
         {
