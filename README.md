@@ -1,6 +1,6 @@
 # Hair Salon Booking Backend
 
-Production-ready Node.js, Express, MongoDB, and Mongoose backend for a hair salon seat booking system.
+Production-ready TypeScript, Node.js, Express, MongoDB, and Mongoose backend for a hair salon seat booking system.
 
 ## Features
 
@@ -41,6 +41,13 @@ cp .env.example .env
 npm install
 npm run seed
 npm run dev
+```
+
+For production:
+
+```bash
+npm run build
+npm start
 ```
 
 ## Default Admin

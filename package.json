@@ -3,18 +3,20 @@
   "version": "1.0.0",
   "description": "Production-ready backend APIs for a Hair Salon Booking System.",
   "type": "module",
-  "main": "server.js",
+  "main": "dist/server.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "nodemon server.js",
-    "seed": "node src/database/seed.js"
+    "build": "node ./node_modules/typescript/lib/tsc.js --project tsconfig.json",
+    "start": "node dist/server.js",
+    "dev": "tsx watch server.ts",
+    "seed": "tsx src/database/seed.ts"
   },
   "keywords": [
     "hair-salon",
     "booking",
     "express",
     "mongodb",
-    "mongoose"
+    "mongoose",
+    "typescript"
   ],
   "author": "",
   "license": "ISC",
@@ -42,6 +44,19 @@
     "xss-clean": "latest"
   },
   "devDependencies": {
-    "nodemon": "latest"
+    "@types/bcryptjs": "latest",
+    "@types/compression": "latest",
+    "@types/cookie-parser": "latest",
+    "@types/cors": "latest",
+    "@types/express": "latest",
+    "@types/hpp": "latest",
+    "@types/jsonwebtoken": "latest",
+    "@types/morgan": "latest",
+    "@types/node": "latest",
+    "@types/swagger-jsdoc": "latest",
+    "@types/swagger-ui-express": "latest",
+    "nodemon": "latest",
+    "tsx": "latest",
+    "typescript": "latest"
   }
 }
